@@ -1,48 +1,33 @@
-name: Cloudflare Gateway DNS Filter (Block + Allow)
+name: Cloudflare Gateway DNS Filter
 
 on:
+  schedule:
+    - cron: "17 20 * * 6"   # Sunday 03:17 Vietnam time
   push:
-   schedule:
-     - cron: "0 0 * * 5"   # Every Friday midnight UTC
+    branches: [main]
+    paths: ["lists/**"]     # editing a list applies it immediately
   workflow_dispatch:
 
+permissions:
+  contents: read
+  actions: write            # only for the keep-alive step
+
+concurrency: gateway-sync
+
 jobs:
-  run:
-    name: Sync Block & Allow Lists
-    permissions: write-all
+  sync:
     runs-on: ubuntu-latest
     timeout-minutes: 30
-
-    env:
-      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
-      CF_IDENTIFIER: ${{ secrets.CF_IDENTIFIER }}
-      # Block sources
-      ADLIST_URLS: ${{ vars.ADLIST_URLS }}
-      DYNAMIC_BLACKLIST: ${{ vars.DYNAMIC_BLACKLIST }}
-      # Allow sources
-      WHITELIST_URLS: ${{ vars.WHITELIST_URLS }}
-      DYNAMIC_WHITELIST: ${{ vars.DYNAMIC_WHITELIST }}
-
     steps:
-      - name: Checkout Repository
-        uses: actions/checkout@main
-        with:
-          fetch-depth: 0
-
-      - name: Install Python
-        uses: actions/setup-python@main
-        with:
-          python-version: "3.11"
-
-      - name: Cache Cloudflare state
-        id: cache-cloudflare
-        uses: actions/cache@main
-        with:
-          path: cloudflare_cache.json
-          key: ${{ runner.os }}-cloudflare-cache-${{ github.run_id }}
-          restore-keys: |
-            ${{ runner.os }}-cloudflare-cache-
-
-      - name: Run — Sync Block & Allow to Cloudflare Gateway
-        run: python -m src run
+      - uses: actions/checkout@v4
+      - name: Sync lists to Cloudflare Gateway
+        run: python3 -m src run
+        env:
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CF_IDENTIFIER: ${{ secrets.CF_IDENTIFIER }}
+      # GitHub disables schedules after 60 days without commits; re-enabling resets that timer
+      - name: Keep schedule alive
+        if: always() && github.event_name == 'schedule'
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/main.yml/enable"
+        env:
+          GH_TOKEN: ${{ github.token }}
