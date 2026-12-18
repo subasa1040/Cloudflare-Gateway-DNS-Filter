@@ -9,6 +9,7 @@ from src.requests import NotFoundException
 
 # Cloudflare Gateway free tier hard limit for number of lists
 MAX_TOTAL_LISTS = 300
+MIN_BLOCK_DOMAINS = 20000
 
 
 class CloudflareManager:
@@ -349,6 +350,10 @@ class CloudflareManager:
         domains_to_allow = AllowDomainConverter().process_urls(
             extra_domains=block_converter.auto_whitelist_domains
         )
+
+        # --- Guard: an empty or partial download must never wipe the lists ---
+        if len(domains_to_block) < MIN_BLOCK_DOMAINS:
+            error(f"Only {len(domains_to_block)} block domains - sources look broken, nothing changed")
 
         # --- Guard: total lists must not exceed Cloudflare free tier limit ---
         block_lists_needed = (len(domains_to_block) + 999) // 1000
