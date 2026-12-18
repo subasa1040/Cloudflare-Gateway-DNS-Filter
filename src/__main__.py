@@ -9,7 +9,7 @@ from src.requests import NotFoundException
 
 # Cloudflare Gateway free tier hard limit for number of lists
 MAX_TOTAL_LISTS = 300
-MIN_BLOCK_DOMAINS = 20000
+MIN_BLOCK_DOMAINS = 100000
 
 
 class CloudflareManager:
