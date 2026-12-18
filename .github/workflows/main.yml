@@ -2,7 +2,7 @@ name: Cloudflare Gateway DNS Filter
 
 on:
   schedule:
-    - cron: "17 20 * * 6"   # Sunday 03:17 Vietnam time
+    - cron: "0 22 * * *"    # daily 05:00 Vietnam time (UTC+7)
   push:
     branches: [main]
     paths: ["lists/**"]     # editing a list applies it immediately
